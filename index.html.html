@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Lavabos — Institut Sabadell</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --free: #00e5a0;
+    --free-dim: #00e5a015;
+    --busy: #ff4d6d;
+    --busy-dim: #ff4d6d15;
+    --queue: #f5a623;
+    --queue-dim: #f5a62315;
+    --text: #e8eaf0;
+    --muted: #6b7080;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-mono); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 48px;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px; opacity: 0.22;
+    pointer-events: none; z-index: 0;
+  }
+  .wrapper { position: relative; z-index: 1; width: 100%; max-width: 620px; }
+
+  /* ── LOGIN ── */
+  #login-screen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 24px;
+  }
+  .login-box {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 36px 32px; width: 100%; max-width: 360px;
+    text-align: center;
+  }
+  .login-logo { font-family: var(--font-display); font-size: 11px; font-weight: 800; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .login-title { font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .login-title span { color: var(--free); }
+  .login-sub { font-size: 12px; color: var(--muted); margin-bottom: 28px; line-height: 1.5; }
+  .login-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; text-align: left; margin-bottom: 7px; }
+  .login-input {
+    width: 100%; background: #ffffff08; border: 1px solid #ffffff18;
+    border-radius: 8px; color: var(--text); font-family: var(--font-mono);
+    font-size: 14px; padding: 11px 14px; outline: none;
+    transition: border-color 0.2s; margin-bottom: 14px;
+  }
+  .login-input:focus { border-color: var(--free); }
+  .login-input::placeholder { color: var(--muted); }
+  .btn-login {
+    width: 100%; background: var(--free); color: #0f1117;
+    border: none; border-radius: 8px; font-family: var(--font-display);
+    font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+    padding: 12px; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-login:hover { opacity: 0.85; }
+
+  /* ── CONNECTING ── */
+  #connecting {
+    position: fixed; inset: 0; background: var(--bg);
+    display: none; align-items: center; justify-content: center;
+    z-index: 150; flex-direction: column; gap: 16px;
+  }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--free); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .connecting-text { font-size: 12px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* ── HEADER ── */
+  header { text-align: center; margin-bottom: 24px; padding-top: 4px; }
+  .logo { font-family: var(--font-display); font-size: 11px; font-weight: 800; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  h1 { font-family: var(--font-display); font-size: clamp(26px, 5.5vw, 38px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+  h1 span { color: var(--free); }
+  .header-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--free); background: var(--free-dim); border: 1px solid #00e5a040; border-radius: 4px; padding: 4px 10px; }
+  .live-dot { width: 6px; height: 6px; background: var(--free); border-radius: 50%; animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.3;transform:scale(0.65);} }
+  .prof-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.08em; color: var(--text); background: #ffffff0a; border: 1px solid #ffffff15; border-radius: 4px; padding: 4px 10px; }
+  .prof-badge .prof-name { color: var(--free); font-weight: 500; }
+  .btn-logout { background: none; border: none; color: var(--muted); font-family: var(--font-mono); font-size: 10px; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 4px; transition: color 0.15s; }
+  .btn-logout:hover { color: var(--busy); }
+
+  /* ── TOAST ── */
+  #toast-container { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: 90vw; max-width: 440px; }
+  .toast { padding: 13px 20px; border-radius: 12px; font-family: var(--font-display); font-size: 13px; font-weight: 800; letter-spacing: 0.02em; text-align: center; line-height: 1.4; pointer-events: auto; cursor: pointer; animation: toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards; box-shadow: 0 4px 24px rgba(0,0,0,0.4); }
+  .toast.mine { background: var(--queue); color: #0f1117; box-shadow: 0 4px 28px #f5a62355; font-size: 15px; }
+  .toast.other { background: #2a2d3a; color: var(--text); border: 1px solid var(--border); }
+  @keyframes toastIn { from{opacity:0;transform:translateY(-20px) scale(0.95);}to{opacity:1;transform:translateY(0) scale(1);} }
+  .toast.out { animation: toastOut 0.3s ease forwards; }
+  @keyframes toastOut { to{opacity:0;transform:translateY(-10px) scale(0.95);} }
+
+  /* ── GRID ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 440px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── CARD ── */
+  .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 16px 16px; transition: border-color 0.3s, box-shadow 0.3s; position: relative; overflow: hidden; }
+  .card.free { border-color: #00e5a050; }
+  .card.busy { border-color: var(--busy); animation: busyGlow 2.2s ease-in-out infinite; }
+  @keyframes busyGlow { 0%,100%{box-shadow:0 0 10px #ff4d6d15;}50%{box-shadow:0 0 22px #ff4d6d35;} }
+  .card-glow { position: absolute; inset: 0; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+  .card.free .card-glow { background: var(--free-dim); opacity: 1; }
+  .card.busy .card-glow { background: var(--busy-dim); opacity: 1; }
+  .card-inner { position: relative; z-index: 1; }
+  .level-tag { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .level-name { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px; }
+  .card.free .level-name { color: var(--free); }
+  .card.busy .level-name { color: var(--busy); }
+  .status-row { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px; font-weight: 500; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .card.free .status-dot { background: var(--free); }
+  .card.busy .status-dot { background: var(--busy); animation: blink 1s ease-in-out infinite; }
+  .card.free .status-label { color: var(--free); }
+  .card.busy .status-label { color: var(--busy); }
+  .student-display { font-size: 13px; font-weight: 500; color: var(--text); background: #ffffff08; border: 1px solid #ffffff12; border-radius: 6px; padding: 7px 10px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .student-display .icon { font-size: 11px; opacity: 0.5; }
+  .elapsed { font-size: 10px; color: var(--muted); margin-bottom: 10px; min-height: 14px; }
+  .elapsed span { color: var(--busy); font-weight: 500; }
+  .queue-block { border-top: 1px solid #ffffff0f; margin-top: 10px; padding-top: 10px; }
+  .queue-title { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--queue); margin-bottom: 7px; display: flex; align-items: center; gap: 5px; }
+  .queue-count { background: #f5a62330; border-radius: 4px; padding: 1px 6px; font-size: 10px; }
+  .queue-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .queue-item { display: flex; align-items: center; gap: 6px; font-size: 11px; background: #f5a62310; border: 1px solid #f5a62330; border-radius: 5px; padding: 5px 8px; }
+  .queue-pos { font-size: 10px; font-weight: 500; color: var(--queue); min-width: 16px; }
+  .queue-name { flex: 1; color: var(--text); }
+  .queue-prof { font-size: 10px; color: var(--muted); }
+  .queue-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 2px; line-height: 1; transition: color 0.15s; }
+  .queue-remove:hover { color: var(--busy); }
+  .input-row { display: flex; gap: 6px; }
+  .student-input { flex: 1; background: #ffffff08; border: 1px solid #ffffff18; border-radius: 7px; color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; transition: border-color 0.2s; }
+  .student-input:focus { border-color: var(--free); }
+  .student-input.q:focus { border-color: var(--queue); }
+  .student-input::placeholder { color: var(--muted); }
+  .btn { border: none; border-radius: 7px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 12px; cursor: pointer; transition: transform 0.1s, opacity 0.2s; white-space: nowrap; }
+  .btn:active { transform: scale(0.96); }
+  .btn-send { background: var(--free); color: #0f1117; }
+  .btn-send:hover { opacity: 0.85; }
+  .btn-queue { background: var(--queue); color: #0f1117; }
+  .btn-queue:hover { opacity: 0.85; }
+  .btn-return { background: var(--busy); color: #fff; width: 100%; margin-top: 4px; }
+  .btn-return:hover { opacity: 0.85; }
+
+  /* ── LOG ── */
+  .log-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .log-title { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .log-list { list-style: none; display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; }
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .log-item { display: grid; grid-template-columns: 38px 14px 1fr; align-items: start; gap: 8px; font-size: 11px; line-height: 1.5; animation: fadeSlide 0.3s ease; }
+  @keyframes fadeSlide { from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:translateY(0);} }
+  .log-time { color: var(--muted); }
+  .log-out { color: var(--busy); }
+  .log-in { color: var(--free); }
+  .log-next { color: var(--queue); }
+  .log-text { color: var(--text); }
+  .log-text strong { color: #c8cadc; }
+  .log-empty { font-size: 11px; color: var(--muted); text-align: center; padding: 10px 0; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Institut Sabadell</div>
+    <div class="login-title">Control <span>Lavabos</span></div>
+    <div class="login-sub">Escriu el teu nom per entrar i rebre avisos quan arribi el torn del teu alumne</div>
+    <label class="login-label" for="login-input">El teu nom</label>
+    <input class="login-input" id="login-input" type="text" placeholder="Ex: Martínez, Laura..." maxlength="40"
+      onkeydown="if(event.key==='Enter') doLogin()" autocomplete="off" />
+    <button class="btn-login" onclick="doLogin()">Entrar →</button>
+  </div>
+</div>
+
+<!-- CONNECTING -->
+<div id="connecting" style="display:none">
+  <div class="spinner"></div>
+  <div class="connecting-text">Connectant...</div>
+</div>
+
+<!-- TOASTS -->
+<div id="toast-container"></div>
+
+<!-- MAIN -->
+<div class="wrapper" id="main" style="display:none">
+  <header>
+    <div class="logo">Institut Sabadell</div>
+    <h1>Control <span>Lavabos</span></h1>
+    <div class="header-row">
+      <div class="live-badge"><span class="live-dot"></span> En directe</div>
+      <div class="prof-badge">👤 <span class="prof-name" id="prof-display"></span>
+        <button class="btn-logout" onclick="doLogout()">canviar</button>
+      </div>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="log-section">
+    <div class="log-title">▸ Registre de la sessió</div>
+    <ul class="log-list" id="log"><li class="log-empty">Cap moviment registrat.</li></ul>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBuYpKiHF8hbgZxw3fGYNWb2bX5aEjMPPM",
+  authDomain: "registre-lavabos.firebaseapp.com",
+  databaseURL: "https://registre-lavabos-default-rtdb.firebaseio.com",
+  projectId: "registre-lavabos",
+  storageBucket: "registre-lavabos.firebasestorage.app",
+  messagingSenderId: "631149199589",
+  appId: "1:631149199589:web:03cba930de72bdb176540c"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const LEVELS = [
+  { id: '1eso', label: '1r ESO' },
+  { id: '2eso', label: '2n ESO' },
+  { id: '3eso', label: '3r ESO' },
+  { id: '4eso', label: '4t ESO' },
+];
+
+let myName = '';
+let state = {};
+LEVELS.forEach(l => state[l.id] = { busy: false, student: null, since: null, profOut: null, queue: [] });
+
+// ── LOGIN ──
+window.doLogin = function() {
+  const val = document.getElementById('login-input').value.trim();
+  if (!val) { document.getElementById('login-input').focus(); return; }
+  myName = val;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('connecting').style.display = 'flex';
+  startListening();
+  if (Notification && Notification.permission === 'default') Notification.requestPermission();
+};
+
+window.doLogout = function() {
+  myName = '';
+  document.getElementById('login-input').value = '';
+  document.getElementById('main').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+};
+
+// ── FIREBASE LISTENER ──
+function startListening() {
+  const lavabosRef = ref(db, 'lavabos');
+  onValue(lavabosRef, (snapshot) => {
+    const data = snapshot.val() || {};
+    const prevState = JSON.parse(JSON.stringify(state));
+
+    LEVELS.forEach(l => {
+      const d = data[l.id] || {};
+      state[l.id] = {
+        busy: d.busy || false,
+        student: d.student || null,
+        since: d.since || null,
+        profOut: d.profOut || null,
+        queue: d.queue ? Object.values(d.queue) : []
+      };
+    });
+
+    // Detecta si ha arribat el torn d'un alumne apuntat per mi
+    LEVELS.forEach(l => {
+      const prev = prevState[l.id];
+      const curr = state[l.id];
+      if (curr.busy && curr.student && curr.profOut &&
+          curr.profOut.toLowerCase() === myName.toLowerCase() &&
+          (!prev.busy || prev.student !== curr.student)) {
+        // Comprova si era a la cua (no una sortida nova directa)
+        const wasInQueue = prev.queue && prev.queue.some(q => q.name === curr.student && q.prof && q.prof.toLowerCase() === myName.toLowerCase());
+        if (wasInQueue) {
+          showToast({ targetProf: curr.profOut, student: curr.student, level: l.label }, true);
+        }
+      }
+    });
+
+    document.getElementById('connecting').style.display = 'none';
+    document.getElementById('main').style.display = '';
+    renderCards();
+  });
+}
+
+// ── ESCRIURE A FIREBASE ──
+async function saveLevel(levelId) {
+  const s = state[levelId];
+  const data = {
+    busy: s.busy,
+    student: s.student || null,
+    since: s.since || null,
+    profOut: s.profOut || null,
+    queue: s.queue.length > 0 ? s.queue : null
+  };
+  await set(ref(db, 'lavabos/' + levelId), data);
+}
+
+// ── ACCIONS ──
+window.sendOut = async function(levelId) {
+  const input = document.getElementById('input-' + levelId);
+  const name = input ? input.value.trim() : '';
+  if (!name) { if (input) input.focus(); return; }
+  state[levelId].busy = true;
+  state[levelId].student = name;
+  state[levelId].since = Date.now();
+  state[levelId].profOut = myName;
+  await saveLevel(levelId);
+  addLog(levelId, 'out', name, myName);
+};
+
+window.addToQueue = async function(levelId) {
+  const input = document.getElementById('qinput-' + levelId);
+  const name = input ? input.value.trim() : '';
+  if (!name) { if (input) input.focus(); return; }
+  state[levelId].queue.push({ name, prof: myName });
+  await saveLevel(levelId);
+  addLog(levelId, 'queue', name, myName);
+};
+
+window.removeFromQueue = async function(levelId, idx) {
+  state[levelId].queue.splice(idx, 1);
+  await saveLevel(levelId);
+};
+
+window.setReturn = async function(levelId) {
+  const lvl = LEVELS.find(l => l.id === levelId);
+  const prev = state[levelId].student;
+  addLog(levelId, 'in', prev, state[levelId].profOut);
+
+  if (state[levelId].queue.length > 0) {
+    const next = state[levelId].queue.shift();
+    state[levelId].student = next.name;
+    state[levelId].since = Date.now();
+    state[levelId].busy = true;
+    state[levelId].profOut = next.prof;
+    await saveLevel(levelId);
+    addLog(levelId, 'next', next.name, next.prof);
+    // Toast local per qui fa el retorn
+    const isMine = next.prof && next.prof.toLowerCase() === myName.toLowerCase();
+    showToast({ targetProf: next.prof, student: next.name, level: lvl.label }, isMine);
+  } else {
+    state[levelId].busy = false;
+    state[levelId].student = null;
+    state[levelId].since = null;
+    state[levelId].profOut = null;
+    await saveLevel(levelId);
+  }
+};
+
+// ── TOAST ──
+function showToast(data, isMine) {
+  const container = document.getElementById('toast-container');
+  const div = document.createElement('div');
+  div.className = 'toast ' + (isMine ? 'mine' : 'other');
+  if (isMine) {
+    div.textContent = '🔔 Prof. ' + data.targetProf + ' — torn de ' + data.student + ' (' + data.level + ')!';
+    if (Notification && Notification.permission === 'granted') {
+      new Notification('Control Lavabos — Institut Sabadell', {
+        body: data.student + ' (' + data.level + ') ja pot anar al lavabo!',
+      });
+    }
+  } else {
+    div.textContent = '→ Torn de ' + data.student + ' (' + data.level + ') — avís a Prof. ' + data.targetProf;
+  }
+  div.onclick = () => { div.classList.add('out'); setTimeout(() => div.remove(), 300); };
+  container.appendChild(div);
+  setTimeout(() => { div.classList.add('out'); setTimeout(() => div.remove(), 300); }, isMine ? 9000 : 5000);
+}
+
+// ── LOG ──
+function addLog(levelId, dir, name, prof) {
+  const lvl = LEVELS.find(l => l.id === levelId);
+  const ul = document.getElementById('log');
+  const empty = ul.querySelector('.log-empty');
+  if (empty) empty.remove();
+  const hm = new Date().toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' });
+  const li = document.createElement('li');
+  li.className = 'log-item';
+  const p = prof ? ' <span style="color:var(--muted)">(' + prof + ')</span>' : '';
+  let arrow, cls, msg;
+  if (dir === 'out')   { arrow='↑'; cls='log-out';  msg='<strong>'+name+'</strong> surt ('+lvl.label+')'+p; }
+  if (dir === 'in')    { arrow='↓'; cls='log-in';   msg='<strong>'+name+'</strong> retorna ('+lvl.label+')'; }
+  if (dir === 'queue') { arrow='⏳'; cls='log-next'; msg='<strong>'+name+'</strong> a la cua ('+lvl.label+')'+p; }
+  if (dir === 'next')  { arrow='→'; cls='log-next'; msg='Torn de <strong>'+name+'</strong> ('+lvl.label+')'+p; }
+  li.innerHTML = '<span class="log-time">'+hm+'</span><span class="'+cls+'">'+arrow+'</span><span class="log-text">'+msg+'</span>';
+  ul.insertBefore(li, ul.firstChild);
+}
+
+// ── ELAPSED ──
+function getElapsed(since) {
+  if (!since) return '';
+  const secs = Math.floor((Date.now() - since) / 1000);
+  if (secs < 60) return 'Fa <span>'+secs+'s</span>';
+  return 'Fa <span>'+Math.floor(secs/60)+'min '+(secs%60)+'s</span>';
+}
+
+// ── RENDER ──
+function renderCards() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  LEVELS.forEach(lvl => {
+    const s = state[lvl.id];
+    const card = document.createElement('div');
+    let inner = '<div class="card-glow"></div><div class="card-inner">';
+    inner += '<div class="level-tag">Cicle</div>';
+    inner += '<div class="level-name">'+lvl.label+'</div>';
+
+    if (s.busy) {
+      card.className = 'card busy';
+      inner += '<div class="status-row"><span class="status-dot"></span><span class="status-label">Ocupat</span></div>';
+      inner += '<div class="student-display"><span class="icon">👤</span>'+s.student+'</div>';
+      inner += '<div class="elapsed" id="elapsed-'+lvl.id+'">'+getElapsed(s.since)+'</div>';
+      inner += '<button class="btn btn-return" onclick="setReturn(\''+lvl.id+'\')">↓ Marcar retorn</button>';
+      inner += '<div class="queue-block">';
+      inner += '<div class="queue-title">⏳ Cua d\'espera';
+      if (s.queue.length > 0) inner += '<span class="queue-count">'+s.queue.length+'</span>';
+      inner += '</div>';
+      if (s.queue.length > 0) {
+        inner += '<div class="queue-list">';
+        s.queue.forEach((item, i) => {
+          const isMe = item.prof && item.prof.toLowerCase() === myName.toLowerCase();
+          inner += '<div class="queue-item'+(isMe ? '" style="border-color:#f5a62370;background:#f5a62320' : '')+'">'
+            +'<span class="queue-pos">'+(i+1)+'</span>'
+            +'<span class="queue-name">'+item.name+'</span>'
+            +'<span class="queue-prof">'+(item.prof||'')+'</span>'
+            +'<button class="queue-remove" onclick="removeFromQueue(\''+lvl.id+'\','+i+')" title="Treure">✕</button>'
+            +'</div>';
+        });
+        inner += '</div>';
+      }
+      inner += '<div class="input-row">'
+        +'<input class="student-input q" id="qinput-'+lvl.id+'" type="text" placeholder="Afegir a la cua..." maxlength="40" onkeydown="if(event.key===\'Enter\') addToQueue(\''+lvl.id+'\')" />'
+        +'<button class="btn btn-queue" onclick="addToQueue(\''+lvl.id+'\')">+ Cua</button>'
+        +'</div>';
+      inner += '</div>';
+    } else {
+      card.className = 'card free';
+      inner += '<div class="status-row"><span class="status-dot"></span><span class="status-label">Lliure</span></div>';
+      inner += '<div class="input-row">'
+        +'<input class="student-input" id="input-'+lvl.id+'" type="text" placeholder="Nom alumne/a" maxlength="40" onkeydown="if(event.key===\'Enter\') sendOut(\''+lvl.id+'\')" />'
+        +'<button class="btn btn-send" onclick="sendOut(\''+lvl.id+'\')">↑ Enviar</button>'
+        +'</div>';
+    }
+    inner += '</div>';
+    card.innerHTML = inner;
+    grid.appendChild(card);
+  });
+}
+
+setInterval(() => {
+  LEVELS.forEach(lvl => {
+    if (state[lvl.id].busy) {
+      const el = document.getElementById('elapsed-'+lvl.id);
+      if (el) el.innerHTML = getElapsed(state[lvl.id].since);
+    }
+  });
+}, 1000);
+</script>
+</body>
+</html>
